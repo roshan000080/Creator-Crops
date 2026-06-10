@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CreatorCrop Pro - Advanced Local Editor</title>
+    <title>CreatorCrop Pro - High Performance Local Editor</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
         ::-webkit-scrollbar { width: 8px; }
@@ -27,7 +27,7 @@
                 CreatorCrop Pro
             </h1>
             <p class="text-gray-400 mt-2 text-sm md:text-base">
-                Drag the crop window to frame your content. Outputs render locally with audio preserved.
+                Real-Time Stream Renderer: Captures video at native speed with high-fidelity synchronized audio.
             </p>
         </div>
 
@@ -85,14 +85,12 @@
                     <button id="exportBtn" disabled class="w-full bg-gray-800 text-gray-500 font-bold py-3.5 px-4 rounded-xl transition-all cursor-not-allowed flex items-center justify-center space-x-2">
                         <span>Load video to unlock export</span>
                     </button>
-                    <div id="progressContainer" class="hidden space-y-1.5">
-                        <div class="flex justify-between text-xs text-gray-400 font-mono">
-                            <span>Rendering locally with full audio...</span>
-                            <span id="progressPercent">0%</span>
+                    <div id="progressContainer" class="hidden bg-gray-950 p-4 rounded-xl border border-gray-800 text-center space-y-2">
+                        <div class="flex items-center justify-center space-x-2 text-xs font-semibold text-rose-400 animate-pulse">
+                            <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+                            <span>RECORDING AND PROCESSING LIVE IN BROWSER...</span>
                         </div>
-                        <div class="w-full bg-gray-950 rounded-full h-2 overflow-hidden border border-gray-800">
-                            <div id="progressBar" class="bg-gradient-to-r from-blue-500 to-emerald-400 h-full w-0 transition-all duration-100"></div>
-                        </div>
+                        <p class="text-[11px] text-gray-400">Please do not pause or scrub the player while recording. Your download will trigger automatically when finished.</p>
                     </div>
                 </div>
             </div>
@@ -108,14 +106,14 @@
                         <span id="outDisplay" class="text-sm font-bold text-emerald-400">0 × 0</span>
                     </div>
                     <div class="bg-gray-900 border border-gray-800 p-3 rounded-xl">
-                        <span class="block text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Frame Offsets</span>
+                        <span class="block text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Offsets</span>
                         <span id="cropDisplay" class="text-sm font-bold text-blue-400">0, 0</span>
                     </div>
                 </div>
 
                 <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl flex flex-col items-center justify-center min-h-[350px] md:min-h-[450px]">
                     <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 self-start">Interactive Preview Monitor</span>
-                    <p class="text-[11px] text-gray-400 mb-4 self-start">Tip: Click and drag inside the dashed frame box to change position offsets manually.</p>
+                    <p class="text-[11px] text-gray-400 mb-4 self-start">Tip: Drag the box boundaries inside the viewport workspace to frame your composition offsets manually.</p>
                     
                     <div class="relative w-full flex-grow flex items-center justify-center p-2 bg-gray-950/50 rounded-xl border border-gray-800/80 min-h-[300px]">
                         <div id="canvasViewportWrapper" class="relative border border-gray-700 hidden flex items-center justify-center overflow-hidden select-none">
@@ -146,7 +144,7 @@
 
     <footer class="w-full bg-gray-950 py-6 border-t border-gray-900 text-center text-xs text-gray-500">
         <div class="max-w-6xl mx-auto px-4 space-y-2">
-            <p>&copy; 2026 CreatorCrop Pro. Audio Capture Node Injection Engine.</p>
+            <p>&copy; 2026 CreatorCrop Pro. Real-time capture logic node engine deployment.</p>
             <div class="flex justify-center space-x-4">
                 <a href="about.html" class="hover:text-blue-400 transition-colors">About Us</a>
                 <span>&bull;</span>
@@ -180,27 +178,30 @@
         const resetBtn = document.getElementById('resetBtn');
         
         const progressContainer = document.getElementById('progressContainer');
-        const progressBar = document.getElementById('progressBar');
-        const progressPercent = document.getElementById('progressPercent');
 
         let videoLoaded = false;
         let animationFrameId = null;
         let originalFileBlob = null;
+        let isRecordingNow = false;
         
-        // Global Positioning Calculation Variables
+        // Target positioning configurations parameters
         let exportCropCoords = { x: 0, y: 0, w: 0, h: 0 };
         let viewScale = 1.0;
         let maxAllowedOffsetX = 0;
         let maxAllowedOffsetY = 0;
         
-        // Drag Interaction Tracking State
+        // Move-state mapping trackers
         let isDragging = false;
         let startDragX = 0;
         let startDragY = 0;
         let initialOverlayLeft = 0;
         let initialOverlayTop = 0;
 
-        // File Handler Subscriptions
+        // Recording references
+        let activeMediaRecorder = null;
+        let internalCanvasRenderNode = null;
+        let internalCanvasCtx = null;
+
         dropZone.addEventListener('click', () => videoUpload.click());
         dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-blue-500'); });
         dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-blue-500'));
@@ -228,7 +229,7 @@
                 
                 exportBtn.disabled = false;
                 exportBtn.className = "w-full bg-gradient-to-r from-blue-500 to-emerald-500 hover:from-blue-600 hover:to-emerald-600 text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-lg shadow-blue-500/20 cursor-pointer text-center";
-                exportBtn.innerHTML = `<span>Render & Download Video</span>`;
+                exportBtn.innerHTML = `<span>Render & Export Clip</span>`;
                 
                 sourceVideo.play();
                 initializeCropBoundaries();
@@ -239,8 +240,17 @@
         function startVideoFrameRenderLoop() {
             if (animationFrameId) cancelAnimationFrame(animationFrameId);
             function render() {
-                if (videoLoaded && !sourceVideo.paused && !sourceVideo.ended) {
+                if (videoLoaded) {
                     ctx.drawImage(sourceVideo, 0, 0, previewCanvas.width, previewCanvas.height);
+                    
+                    // If capturing state is active, pipe processed sub-rectangles directly into export layer canvas 
+                    if (isRecordingNow && internalCanvasCtx) {
+                        internalCanvasCtx.drawImage(
+                            sourceVideo,
+                            exportCropCoords.x, exportCropCoords.y, exportCropCoords.w, exportCropCoords.h,
+                            0, 0, internalCanvasRenderNode.width, internalCanvasRenderNode.height
+                        );
+                    }
                 }
                 animationFrameId = requestAnimationFrame(render);
             }
@@ -275,15 +285,11 @@
 
             outDisplay.innerText = `${outW} × ${outH}`;
             
-            // Set base dimensions 
             exportCropCoords.w = outW;
             exportCropCoords.h = outH;
-            
-            // Center the crop target initial box position parameters
             exportCropCoords.x = Math.max(0, Math.round((srcW - outW) / 2));
             exportCropCoords.y = Math.max(0, Math.round((srcH - outH) / 2));
 
-            // Adjust Canvas Preview scale settings parameters
             const parent = canvasViewportWrapper.parentElement;
             const maxW = parent.clientWidth - 16;
             const maxH = parent.clientHeight - 48;
@@ -304,12 +310,11 @@
             cropTargetOverlay.style.left = `${exportCropCoords.x * viewScale}px`;
             cropTargetOverlay.style.top = `${exportCropCoords.y * viewScale}px`;
             
-            cropDisplay.innerText = `X: ${exportCropCoords.x}px, Y: ${exportCropCoords.y}px`;
+            cropDisplay.innerText = `${exportCropCoords.x}, ${exportCropCoords.y}`;
         }
 
-        // Click and Drag Coordinate Calculation Event Handlers
         cropTargetOverlay.addEventListener('mousedown', (e) => {
-            if (!videoLoaded) return;
+            if (!videoLoaded || isRecordingNow) return;
             isDragging = true;
             startDragX = e.clientX;
             startDragY = e.clientY;
@@ -327,13 +332,11 @@
             let targetLeft = initialOverlayLeft + deltaX;
             let targetTop = initialOverlayTop + deltaY;
             
-            // Apply bounds restrictions constraints based on bounding box
             if (targetLeft < 0) targetLeft = 0;
             if (targetLeft > maxAllowedOffsetX * viewScale) targetLeft = maxAllowedOffsetX * viewScale;
             if (targetTop < 0) targetTop = 0;
             if (targetTop > maxAllowedOffsetY * viewScale) targetTop = maxAllowedOffsetY * viewScale;
 
-            // Save scaled outputs coordinates variables back to structural nodes
             exportCropCoords.x = Math.round(targetLeft / viewScale);
             exportCropCoords.y = Math.round(targetTop / viewScale);
             
@@ -349,111 +352,98 @@
         [customRatioW, customRatioH].forEach(input => input.addEventListener('input', initializeCropBoundaries));
         window.addEventListener('resize', initializeCropBoundaries);
 
-        // Advanced local sync export utilizing Canvas pipeline tracking and Audio track injection
+        // REAL-TIME CONTEXT-STREAM ENCODING ENGINE (Guarantees Full Audio & Constant Speed Playback)
         exportBtn.addEventListener('click', async () => {
-            if (!videoLoaded) return;
+            if (!videoLoaded || isRecordingNow) return;
             
-            sourceVideo.pause();
-            sourceVideo.currentTime = 0;
-            
+            isRecordingNow = true;
             exportBtn.disabled = true;
-            exportBtn.innerText = "Processing track loops...";
+            exportBtn.innerText = "Exporting Context Tracks...";
             progressContainer.classList.remove('hidden');
             
-            const exportCanvas = document.createElement('canvas');
-            exportCanvas.width = exportCropCoords.w;
-            exportCanvas.height = exportCropCoords.h;
-            const exportCtx = exportCanvas.getContext('2d');
+            // Setup decoupled clean render nodes mapping dimensions precisely 
+            internalCanvasRenderNode = document.createElement('canvas');
+            internalCanvasRenderNode.width = exportCropCoords.w;
+            internalCanvasRenderNode.height = exportCropCoords.h;
+            internalCanvasCtx = internalCanvasRenderNode.getContext('2d');
             
-            const fps = 30;
-            const canvasVideoStream = exportCanvas.captureStream(fps);
+            // Capture native clean frame outputs 
+            const realTimeVideoStream = internalCanvasRenderNode.captureStream(30);
             
-            // Initialize Web Audio Engine context capture nodes to map audio source track back to MediaRecorder
+            // Route structural media audio signals
             const AudioContext = window.AudioContext || window.webkitAudioContext;
             const audioCtx = new AudioContext();
-            const sourceNode = audioCtx.createMediaElementSource(sourceVideo);
-            const audioStreamDestination = audioCtx.createMediaStreamDestination();
+            const mediaSourceNode = audioCtx.createMediaElementSource(sourceVideo);
+            const mediaStreamDestination = audioCtx.createMediaStreamDestination();
             
-            sourceNode.connect(audioStreamDestination);
-            sourceNode.connect(audioCtx.destination); // Connect output so sound maps accurately
+            mediaSourceNode.connect(mediaStreamDestination);
+            mediaSourceNode.connect(audioCtx.destination); // Ensure monitor loop retains sound output
             
-            // Merge independent frame tracks inside a single master deployment stream pipeline
-            const combinedStream = new MediaStream();
-            combinedStream.addTrack(canvasVideoStream.getVideoTracks()[0]);
-            
-            if (audioStreamDestination.stream.getAudioTracks().length > 0) {
-                combinedStream.addTrack(audioStreamDestination.stream.getAudioTracks()[0]);
+            const outputCombinedTrackStream = new MediaStream();
+            outputCombinedTrackStream.addTrack(realTimeVideoStream.getVideoTracks()[0]);
+            if (mediaStreamDestination.stream.getAudioTracks().length > 0) {
+                outputCombinedTrackStream.addTrack(mediaStreamDestination.stream.getAudioTracks()[0]);
             }
-            
-            const mediaRecorder = new MediaRecorder(combinedStream, {
+
+            // High bitrate specifications bounds targeting clear output
+            activeMediaRecorder = new MediaRecorder(outputCombinedTrackStream, {
                 mimeType: 'video/webm;codecs=vp9,opus',
                 videoBitsPerSecond: 8000000 
             });
             
-            const chunks = [];
-            mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+            const recordedDataChunks = [];
+            activeMediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedDataChunks.push(e.data); };
             
-            mediaRecorder.onstop = () => {
-                const blob = new Blob(chunks, { type: 'video/webm' });
-                const videoURL = URL.createObjectURL(blob);
+            activeMediaRecorder.onstop = () => {
+                isRecordingNow = false;
                 
-                const downloadLink = document.createElement('a');
-                downloadLink.href = videoURL;
-                downloadLink.download = `creatorcrop_${targetPlatform.value.replace(':','x')}.webm`;
-                document.body.appendChild(downloadLink);
-                downloadLink.click();
-                document.body.removeChild(downloadLink);
+                const blob = new Blob(recordedDataChunks, { type: 'video/webm' });
+                const finalFileUrl = URL.createObjectURL(blob);
+                
+                const triggerLink = document.createElement('a');
+                triggerLink.href = finalFileUrl;
+                triggerLink.download = `creatorcrop_${targetPlatform.value.replace(':','x')}.webm`;
+                document.body.appendChild(triggerLink);
+                triggerLink.click();
+                document.body.removeChild(triggerLink);
                 
                 progressContainer.classList.add('hidden');
-                progressBar.style.width = '0%';
-                progressPercent.innerText = '0%';
-                
                 exportBtn.disabled = false;
-                exportBtn.innerText = "Render & Download Video";
+                exportBtn.innerText = "Render & Export Clip";
                 
-                // Disconnect audio nodes setup environment configs loop reset
-                sourceNode.disconnect();
+                // Cleanup pipeline objects completely
+                mediaSourceNode.disconnect();
                 audioCtx.close();
+                
+                sourceVideo.loop = true;
+                sourceVideo.muted = true;
                 sourceVideo.play();
             };
 
-            mediaRecorder.start();
-            sourceVideo.play(); // Force audio stream play execution loops to sync with capturing node
-
-            const duration = sourceVideo.duration;
-            let currentTrackTime = 0;
-            const seekInterval = 1 / fps;
-
-            async function renderNextFrame() {
-                if (currentTrackTime >= duration) {
-                    mediaRecorder.stop();
-                    return;
-                }
-                
-                sourceVideo.currentTime = currentTrackTime;
-                await new Promise((resolve) => { sourceVideo.onseeked = resolve; });
-                
-                exportCtx.drawImage(
-                    sourceVideo,
-                    exportCropCoords.x, exportCropCoords.y, exportCropCoords.w, exportCropCoords.h,
-                    0, 0, exportCanvas.width, exportCanvas.height
-                );
-                
-                currentTrackTime += seekInterval;
-                const completePct = Math.min(100, Math.round((currentTrackTime / duration) * 100));
-                progressBar.style.width = `${completePct}%`;
-                progressPercent.innerText = `${completePct}%`;
-                
-                requestAnimationFrame(renderNextFrame);
-            }
+            // Prime video playback sequence metrics precisely
+            sourceVideo.loop = false;
+            sourceVideo.muted = false; // Unmute track so AudioContext acquires signal vectors cleanly
+            sourceVideo.currentTime = 0;
             
-            renderNextFrame();
+            // Once alignment seeks settle out, engage live recorder loop tracking
+            sourceVideo.onseeked = () => {
+                sourceVideo.onseeked = null; 
+                activeMediaRecorder.start();
+                sourceVideo.play();
+                
+                // Intercept playback termination bounds to finalize files instantly
+                sourceVideo.onended = () => {
+                    sourceVideo.onended = null;
+                    activeMediaRecorder.stop();
+                };
+            };
         });
 
         resetBtn.addEventListener('click', () => {
             sourceVideo.pause();
             if (animationFrameId) cancelAnimationFrame(animationFrameId);
             videoLoaded = false;
+            isRecordingNow = false;
             videoUpload.value = '';
             uploadTargetText.innerText = "Click or Drag video file here";
             targetPlatform.value = "9:16";
