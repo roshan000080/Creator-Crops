@@ -3,25 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CreatorCrop Pro - Video Aspect Ratio & Local Video Cropper</title>
+    <title>CreatorCrop Pro - Advanced Local Editor</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #1f2937; }
         ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
-        .loading-shimmer {
-            background: linear-gradient(90deg, #1f2937 25%, #374151 50%, #1f2937 75%);
-            background-size: 200% 100%;
-            animation: loading 1.5s infinite;
-        }
-        @keyframes loading {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
-        }
+        .draggable-overlay { cursor: move; }
     </style>
 </head>
-<body class="bg-gray-950 text-gray-100 font-sans min-h-full flex flex-col justify-between antialiased">
+<body class="bg-gray-950 text-gray-100 font-sans min-h-full flex flex-col justify-between antialiased select-none">
 
     <div class="w-full flex justify-center py-4 bg-gray-900/40 border-b border-gray-800/60 min-h-[90px]">
         <div class="text-xs text-gray-500 uppercase tracking-widest flex items-center justify-center border border-dashed border-gray-700 px-8 py-2 rounded">
@@ -35,7 +27,7 @@
                 CreatorCrop Pro
             </h1>
             <p class="text-gray-400 mt-2 text-sm md:text-base">
-                Upload your video, frame your crop target, and export directly from your browser—no cloud servers, 100% free & private.
+                Drag the crop window to frame your content. Outputs render locally with audio preserved.
             </p>
         </div>
 
@@ -77,7 +69,7 @@
                         </div>
                         <div>
                             <label for="customRatioH" class="block text-xs text-gray-500 mb-1">Target Height (px)</label>
-                            <input type="number" id="customRatioH" value="1350" class="w-full bg-gray-950 border border-gray-700 rounded-xl px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                            <input type="number" id="customRatioH" value="1080" class="w-full bg-gray-950 border border-gray-700 rounded-xl px-4 py-2 text-white focus:outline-none focus:border-blue-500">
                         </div>
                     </div>
                 </div>
@@ -95,7 +87,7 @@
                     </button>
                     <div id="progressContainer" class="hidden space-y-1.5">
                         <div class="flex justify-between text-xs text-gray-400 font-mono">
-                            <span>Processing frames on local CPU...</span>
+                            <span>Rendering locally with full audio...</span>
                             <span id="progressPercent">0%</span>
                         </div>
                         <div class="w-full bg-gray-950 rounded-full h-2 overflow-hidden border border-gray-800">
@@ -116,21 +108,22 @@
                         <span id="outDisplay" class="text-sm font-bold text-emerald-400">0 × 0</span>
                     </div>
                     <div class="bg-gray-900 border border-gray-800 p-3 rounded-xl">
-                        <span class="block text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Crop Boundaries</span>
-                        <span id="cropDisplay" class="text-sm font-bold text-blue-400">0px Side</span>
+                        <span class="block text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Frame Offsets</span>
+                        <span id="cropDisplay" class="text-sm font-bold text-blue-400">0, 0</span>
                     </div>
                 </div>
 
                 <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl flex flex-col items-center justify-center min-h-[350px] md:min-h-[450px]">
-                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4 self-start">Interactive Preview Monitor</span>
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 self-start">Interactive Preview Monitor</span>
+                    <p class="text-[11px] text-gray-400 mb-4 self-start">Tip: Click and drag inside the dashed frame box to change position offsets manually.</p>
                     
                     <div class="relative w-full flex-grow flex items-center justify-center p-2 bg-gray-950/50 rounded-xl border border-gray-800/80 min-h-[300px]">
-                        <div id="canvasViewportWrapper" class="relative border border-gray-700 hidden flex items-center justify-center overflow-hidden">
+                        <div id="canvasViewportWrapper" class="relative border border-gray-700 hidden flex items-center justify-center overflow-hidden select-none">
                             <video id="sourceVideo" class="hidden" loop muted playsinline></video>
                             <canvas id="previewCanvas" class="w-full h-full object-contain"></canvas>
                             
-                            <div id="cropTargetOverlay" class="absolute border-2 border-dashed border-blue-400 pointer-events-none shadow-[0_0_0_9999px_rgba(0,0,0,0.65)] box-border">
-                                <span class="absolute top-2 left-2 text-[9px] font-mono bg-blue-500 text-white px-1.5 py-0.5 rounded shadow">Export Region</span>
+                            <div id="cropTargetOverlay" class="absolute border-2 border-dashed border-blue-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.65)] box-border draggable-overlay flex items-center justify-center">
+                                <span class="text-[10px] font-mono bg-blue-500/80 text-white px-2 py-0.5 rounded shadow pointer-events-none">Drag to Position</span>
                             </div>
                         </div>
                         
@@ -153,7 +146,7 @@
 
     <footer class="w-full bg-gray-950 py-6 border-t border-gray-900 text-center text-xs text-gray-500">
         <div class="max-w-6xl mx-auto px-4 space-y-2">
-            <p>&copy; 2026 CreatorCrop Pro. Client-Side High-Speed Frame Rendering Architecture.</p>
+            <p>&copy; 2026 CreatorCrop Pro. Audio Capture Node Injection Engine.</p>
             <div class="flex justify-center space-x-4">
                 <a href="about.html" class="hover:text-blue-400 transition-colors">About Us</a>
                 <span>&bull;</span>
@@ -192,9 +185,22 @@
 
         let videoLoaded = false;
         let animationFrameId = null;
+        let originalFileBlob = null;
+        
+        // Global Positioning Calculation Variables
         let exportCropCoords = { x: 0, y: 0, w: 0, h: 0 };
+        let viewScale = 1.0;
+        let maxAllowedOffsetX = 0;
+        let maxAllowedOffsetY = 0;
+        
+        // Drag Interaction Tracking State
+        let isDragging = false;
+        let startDragX = 0;
+        let startDragY = 0;
+        let initialOverlayLeft = 0;
+        let initialOverlayTop = 0;
 
-        // Drag and Drop Event listeners
+        // File Handler Subscriptions
         dropZone.addEventListener('click', () => videoUpload.click());
         dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-blue-500'); });
         dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-blue-500'));
@@ -206,6 +212,7 @@
         videoUpload.addEventListener('change', (e) => { if(e.target.files.length) handleFileLoad(e.target.files[0]); });
 
         function handleFileLoad(file) {
+            originalFileBlob = file;
             const url = URL.createObjectURL(file);
             sourceVideo.src = url;
             uploadTargetText.innerText = file.name.length > 25 ? file.name.substring(0,22) + "..." : file.name;
@@ -217,16 +224,14 @@
                 
                 previewCanvas.width = sourceVideo.videoWidth;
                 previewCanvas.height = sourceVideo.videoHeight;
-                
                 srcDisplay.innerText = `${sourceVideo.videoWidth} × ${sourceVideo.videoHeight}`;
                 
-                // Unlock export functionality buttons 
                 exportBtn.disabled = false;
                 exportBtn.className = "w-full bg-gradient-to-r from-blue-500 to-emerald-500 hover:from-blue-600 hover:to-emerald-600 text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-lg shadow-blue-500/20 cursor-pointer text-center";
-                exportBtn.innerHTML = `<span>Render & Download Cropped Video</span>`;
+                exportBtn.innerHTML = `<span>Render & Download Video</span>`;
                 
                 sourceVideo.play();
-                updateViewportLayout();
+                initializeCropBoundaries();
                 startVideoFrameRenderLoop();
             };
         }
@@ -242,12 +247,11 @@
             render();
         }
 
-        function updateViewportLayout() {
+        function initializeCropBoundaries() {
             if (!videoLoaded) return;
 
             const srcW = sourceVideo.videoWidth;
             const srcH = sourceVideo.videoHeight;
-            
             let targetW, targetH;
             const selection = targetPlatform.value;
 
@@ -256,7 +260,7 @@
             else if (selection === '1:1') { targetW = 1; targetH = 1; }
             else {
                 targetW = parseInt(customRatioW.value) || 1080;
-                targetH = parseInt(customRatioH.value) || 1920;
+                targetH = parseInt(customRatioH.value) || 1080;
             }
 
             const srcRatio = srcW / srcH;
@@ -265,53 +269,95 @@
             let outW, outH;
             if (srcRatio > targetRatio) {
                 outH = srcH; outW = Math.round(srcH * targetRatio);
-                cropDisplay.innerText = `${Math.round((srcW - outW)/2)}px Horiz`;
             } else {
                 outW = srcW; outH = Math.round(srcW / targetRatio);
-                cropDisplay.innerText = `${Math.round((srcH - outH)/2)}px Vert`;
             }
 
             outDisplay.innerText = `${outW} × ${outH}`;
             
-            // Map global crop spatial metrics bounding dimensions inside canvas coordinates
+            // Set base dimensions 
             exportCropCoords.w = outW;
             exportCropCoords.h = outH;
+            
+            // Center the crop target initial box position parameters
             exportCropCoords.x = Math.max(0, Math.round((srcW - outW) / 2));
             exportCropCoords.y = Math.max(0, Math.round((srcH - outH) / 2));
 
-            // Adjust interactive canvas responsive scale layout wrapper size
+            // Adjust Canvas Preview scale settings parameters
             const parent = canvasViewportWrapper.parentElement;
             const maxW = parent.clientWidth - 16;
             const maxH = parent.clientHeight - 48;
-            const viewScale = Math.min(maxW / srcW, maxH / srcH);
+            viewScale = Math.min(maxW / srcW, maxH / srcH);
 
             canvasViewportWrapper.style.width = `${srcW * viewScale}px`;
             canvasViewportWrapper.style.height = `${srcH * viewScale}px`;
 
-            // Adjust internal positioning constraints values dynamically on the viewport overlays
-            cropTargetOverlay.style.width = `${outW * viewScale}px`;
-            cropTargetOverlay.style.height = `${outH * viewScale}px`;
+            maxAllowedOffsetX = srcW - outW;
+            maxAllowedOffsetY = srcH - outH;
+
+            updateOverlayStyles();
+        }
+
+        function updateOverlayStyles() {
+            cropTargetOverlay.style.width = `${exportCropCoords.w * viewScale}px`;
+            cropTargetOverlay.style.height = `${exportCropCoords.h * viewScale}px`;
             cropTargetOverlay.style.left = `${exportCropCoords.x * viewScale}px`;
             cropTargetOverlay.style.top = `${exportCropCoords.y * viewScale}px`;
+            
+            cropDisplay.innerText = `X: ${exportCropCoords.x}px, Y: ${exportCropCoords.y}px`;
         }
+
+        // Click and Drag Coordinate Calculation Event Handlers
+        cropTargetOverlay.addEventListener('mousedown', (e) => {
+            if (!videoLoaded) return;
+            isDragging = true;
+            startDragX = e.clientX;
+            startDragY = e.clientY;
+            initialOverlayLeft = exportCropCoords.x * viewScale;
+            initialOverlayTop = exportCropCoords.y * viewScale;
+            e.preventDefault();
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const deltaX = e.clientX - startDragX;
+            const deltaY = e.clientY - startDragY;
+            
+            let targetLeft = initialOverlayLeft + deltaX;
+            let targetTop = initialOverlayTop + deltaY;
+            
+            // Apply bounds restrictions constraints based on bounding box
+            if (targetLeft < 0) targetLeft = 0;
+            if (targetLeft > maxAllowedOffsetX * viewScale) targetLeft = maxAllowedOffsetX * viewScale;
+            if (targetTop < 0) targetTop = 0;
+            if (targetTop > maxAllowedOffsetY * viewScale) targetTop = maxAllowedOffsetY * viewScale;
+
+            // Save scaled outputs coordinates variables back to structural nodes
+            exportCropCoords.x = Math.round(targetLeft / viewScale);
+            exportCropCoords.y = Math.round(targetTop / viewScale);
+            
+            updateOverlayStyles();
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
 
         targetPlatform.addEventListener('change', () => {
             customRatioContainer.className = targetPlatform.value === 'custom' ? "grid grid-cols-2 gap-4 animate-fadeIn" : "hidden";
-            updateViewportLayout();
+            initializeCropBoundaries();
         });
-        [customRatioW, customRatioH].forEach(input => input.addEventListener('input', updateViewportLayout));
-        window.addEventListener('resize', updateViewportLayout);
+        [customRatioW, customRatioH].forEach(input => input.addEventListener('input', initializeCropBoundaries));
+        window.addEventListener('resize', initializeCropBoundaries);
 
-        // Core Client-Side Export Render Processing Module (MediaRecorder API)
+        // Advanced local sync export utilizing Canvas pipeline tracking and Audio track injection
         exportBtn.addEventListener('click', async () => {
             if (!videoLoaded) return;
             
-            // Stop loop preview monitors temporarily during file generation pipeline tracking
             sourceVideo.pause();
             sourceVideo.currentTime = 0;
             
             exportBtn.disabled = true;
-            exportBtn.innerText = "Processing video...";
+            exportBtn.innerText = "Processing track loops...";
             progressContainer.classList.remove('hidden');
             
             const exportCanvas = document.createElement('canvas');
@@ -320,16 +366,32 @@
             const exportCtx = exportCanvas.getContext('2d');
             
             const fps = 30;
-            const canvasStream = exportCanvas.captureStream(fps);
+            const canvasVideoStream = exportCanvas.captureStream(fps);
             
-            // Setting high bitrate configurations parameters manually to retain high rendering output quality blueprints
-            const mediaRecorder = new MediaRecorder(canvasStream, {
-                mimeType: 'video/webm;codecs=vp9',
-                videoBitsPerSecond: 8000000 // 8 Mbps High Profile
+            // Initialize Web Audio Engine context capture nodes to map audio source track back to MediaRecorder
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioCtx = new AudioContext();
+            const sourceNode = audioCtx.createMediaElementSource(sourceVideo);
+            const audioStreamDestination = audioCtx.createMediaStreamDestination();
+            
+            sourceNode.connect(audioStreamDestination);
+            sourceNode.connect(audioCtx.destination); // Connect output so sound maps accurately
+            
+            // Merge independent frame tracks inside a single master deployment stream pipeline
+            const combinedStream = new MediaStream();
+            combinedStream.addTrack(canvasVideoStream.getVideoTracks()[0]);
+            
+            if (audioStreamDestination.stream.getAudioTracks().length > 0) {
+                combinedStream.addTrack(audioStreamDestination.stream.getAudioTracks()[0]);
+            }
+            
+            const mediaRecorder = new MediaRecorder(combinedStream, {
+                mimeType: 'video/webm;codecs=vp9,opus',
+                videoBitsPerSecond: 8000000 
             });
             
             const chunks = [];
-            mediaRecorder.ondataavailable = (e) => { if (e.datalet = e.data.size > 0) chunks.push(e.data); };
+            mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
             
             mediaRecorder.onstop = () => {
                 const blob = new Blob(chunks, { type: 'video/webm' });
@@ -342,23 +404,26 @@
                 downloadLink.click();
                 document.body.removeChild(downloadLink);
                 
-                // Cleanup configuration environments values parameters reset UI tracks indicators
                 progressContainer.classList.add('hidden');
                 progressBar.style.width = '0%';
                 progressPercent.innerText = '0%';
                 
                 exportBtn.disabled = false;
-                exportBtn.innerText = "Render & Download Cropped Video";
+                exportBtn.innerText = "Render & Download Video";
+                
+                // Disconnect audio nodes setup environment configs loop reset
+                sourceNode.disconnect();
+                audioCtx.close();
                 sourceVideo.play();
             };
 
             mediaRecorder.start();
+            sourceVideo.play(); // Force audio stream play execution loops to sync with capturing node
 
             const duration = sourceVideo.duration;
             let currentTrackTime = 0;
             const seekInterval = 1 / fps;
 
-            // Step frame evaluation rendering execution loops
             async function renderNextFrame() {
                 if (currentTrackTime >= duration) {
                     mediaRecorder.stop();
@@ -366,20 +431,15 @@
                 }
                 
                 sourceVideo.currentTime = currentTrackTime;
-                
-                await new Promise((resolve) => {
-                    sourceVideo.onseeked = resolve;
-                });
+                await new Promise((resolve) => { sourceVideo.onseeked = resolve; });
                 
                 exportCtx.drawImage(
                     sourceVideo,
-                    exportCropCoords.x, exportCropCoords.y, exportCropCoords.w, exportCropCoords.h, // Source Window coordinates bounding targets
-                    0, 0, exportCanvas.width, exportCanvas.height // Screen target alignment coordinates configurations
+                    exportCropCoords.x, exportCropCoords.y, exportCropCoords.w, exportCropCoords.h,
+                    0, 0, exportCanvas.width, exportCanvas.height
                 );
                 
                 currentTrackTime += seekInterval;
-                
-                // Track dynamic feedback status metrics onto structural bar interfaces
                 const completePct = Math.min(100, Math.round((currentTrackTime / duration) * 100));
                 progressBar.style.width = `${completePct}%`;
                 progressPercent.innerText = `${completePct}%`;
@@ -402,7 +462,7 @@
             canvasViewportWrapper.classList.add('hidden');
             srcDisplay.innerText = "No Video";
             outDisplay.innerText = "0 × 0";
-            cropDisplay.innerText = "0px Side";
+            cropDisplay.innerText = "0, 0";
             exportBtn.disabled = true;
             exportBtn.className = "w-full bg-gray-800 text-gray-500 font-bold py-3.5 px-4 rounded-xl cursor-not-allowed text-center";
             exportBtn.innerText = "Load video to unlock export";
